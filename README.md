@@ -149,6 +149,15 @@ Chart geometry lives in `ChartLayout.swift` as pure functions over
 - Notifications require the `.app` bundle (`Scripts/make-app.sh`); running
   via `swift run` silently skips them.
 
+## Acknowledgements
+
+- [GNOME Baobab](https://apps.gnome.org/Baobab/) — the application being
+  cloned; its design, behavior and the ported chart/formatting code are
+  credited in the License section and in the About window.
+- **MiMo-V2.6-Flash** — the AI coding assistant that developed this
+  codebase: the scanner, charts, streaming UI, tests and the debugging
+  sessions behind the measured findings above.
+
 ## License
 
 GPL-2.0 — see [COPYING](COPYING). This is a port of the design and behavior of
