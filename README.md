@@ -28,6 +28,17 @@ open "build/Disk Usage Analyzer.app"     # or double-click it in Finder
 The bundle carries its own icon (`Packaging/AppIcon.icns`, regenerate with
 `swift Scripts/generate-icon.swift`).
 
+**Code signing:** `make-app.sh` signs the bundle with the first valid identity
+in your login keychain (shown as `Signing as: …`) and verifies the result with
+`codesign --verify --deep --strict`. Override the identity with
+`SIGN_IDENTITY="Apple Development: you (TEAMID)" ./Scripts/make-app.sh`.
+The app uses no entitlements, so no provisioning profile is needed; check the
+result any time with:
+
+```sh
+codesign -dv --verbose=4 "build/Disk Usage Analyzer.app"
+```
+
 > **Foreground note:** a freshly launched app is raised by the system — *unless*
 > the app calls `NSApp.activate()` during its launch transition, which cancels
 > the system's pending activation (this was a real bug here: self-activation
