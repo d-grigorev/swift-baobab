@@ -58,6 +58,25 @@ codesign -dv --verbose=4 "build/Disk Usage Analyzer.app"
 
 You can also open `Package.swift` in Xcode and run the `baobab` scheme.
 
+### Creating a DMG
+
+```sh
+./Scripts/make-dmg.sh          # → build/swift-baobab-1.0.dmg
+```
+
+Stages the signed app next to an `Applications` symlink (the standard
+drag-to-install layout), creates a compressed (`UDZO`, HFS+) image, then
+verifies the bundle *inside* the mounted image — it must exist and pass
+`codesign --verify --deep --strict` — before reporting success. The version
+in the file name comes from `Packaging/Info.plist`.
+
+> **Distribution:** the bundle is signed with your local development
+> identity, so other Macs will show Gatekeeper's "unidentified developer"
+> warning (right-click → Open, or remove the quarantine attribute with
+> `xattr -d com.apple.quarantine`). Smooth double-click installs for other
+> people require a **Developer ID Application** certificate plus
+> notarization (`notarytool submit --staple`).
+
 ## Features
 
 | Area | What's implemented |
