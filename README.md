@@ -1,9 +1,18 @@
 # swift-baobab
 
+![platform](https://img.shields.io/badge/platform-macOS%2015%2B-blue)
+![swift](https://img.shields.io/badge/Swift-6-orange)
+![license](https://img.shields.io/badge/license-GPL--2.0-green)
+
 A macOS disk usage analyzer written in **SwiftUI**, cloning [GNOME Baobab](https://apps.gnome.org/Baobab/)
 (Disk Usage Analyzer). Scan a folder, a volume or a recent location and explore
 where the space goes with a sunburst **rings chart**, a **treemap** and a
 sortable **file tree**.
+
+![Rings chart of a real 184 GB home directory](Screenshots/rings-chart.png)
+
+*The rings chart rendering of a real 184 GB home directory — five levels,
+836 sectors, drawn from the same code the app runs.*
 
 - Swift Package Manager only — no Xcode project to maintain
 - Minimum deployment: **macOS 15 (Sequoia)**
@@ -15,7 +24,7 @@ sortable **file tree**.
 ```sh
 swift build          # debug build
 swift run            # launch the app
-swift test           # run the test suite (34 tests)
+swift test           # run the test suite (47 tests)
 ```
 
 To get a real `.app` bundle (bundle identifier, Dock icon, notifications):
@@ -39,13 +48,13 @@ result any time with:
 codesign -dv --verbose=4 "build/Disk Usage Analyzer.app"
 ```
 
-> **Foreground note:** a freshly launched app is raised by the system — *unless*
-> the app calls `NSApp.activate()` during its launch transition, which cancels
-> the system's pending activation (this was a real bug here: self-activation
-> made even Finder launches stay backgrounded). So the app deliberately never
-> activates itself; if some launch path still leaves it in the background
-> (e.g. plain `open` on some systems — it affects stock apps too), the Dock
-> icon bounces after 1 s so the window is easy to find.
+> **Launch behavior:** the app never calls `NSApp.activate()` during its own
+> launch — doing so was measured to *cancel* the system's pending activation
+> and leave the window backgrounded. Bundled runs rely on LaunchServices;
+> bare `swift run` binaries have no Info.plist, so an `AppDelegate` claims the
+> regular activation policy before launch finishes (otherwise macOS registers
+> them as background-only: no Dock icon, no Cmd+Tab entry). If some launch
+> path still leaves the window behind, the Dock icon bounces after a second.
 
 You can also open `Package.swift` in Xcode and run the `baobab` scheme.
 
@@ -57,9 +66,8 @@ You can also open `Package.swift` in Xcode and run the `baobab` scheme.
 | Scanning | `getattrlistbulk(2)` bulk enumeration (≈3× fewer syscalls than per-file `lstat`) with a Foundation fallback, two-phase per directory (attach every child, then measure subtrees), dedicated low-priority queues for walk + reads, allocated-size preference with logical fallback, hard-link de-duplication, mount points are not crossed, cancellable, live progress + busy cursor, "Scan completed" notification when unfocused |
 | During a scan | Only a spinner and the processed **`N files · M directories`** counters are shown (plus the header's running size/total) — baobab's original behavior. Events keep being applied off-screen in bounded main-actor chunks (≤2,000 events / ≤8 ms per pass), so the tree and chart appear **complete the instant the scan finishes** — no catch-up lag, no trickling rows |
 | Charts | Rings chart (sunburst with continuation arcs) and treemap, baobab's exact six-color palette, hover highlight + tooltip (percent clamped 0–100 %), click to re-root, pinch / ⌘= ⌘− zoom (1–5 levels), geometry memoized per (root, size, zoom, epoch) so hover and redraws never re-sort the tree; if a chart is ever shown mid-scan, in-progress directories render in a dimmed palette hue until they finalize |
-| Robustness | Directory opens run behind a 3 s deadline: a blocked `open()` (app containers while `containermanagerd` is wedged — where even Apple's `du` hangs forever) degrades that folder to "unreadable" and aborts cleanly after 16 hits instead of hanging |
+| Robustness | Directory opens run behind a 3 s deadline: a blocked `open()` (e.g. protected app-container paths where even `du` can hang) degrades that folder to "unreadable" and aborts cleanly after 16 hits instead of hanging the whole scan |
 | Results view | Path bar breadcrumbs (click to re-root), sortable column headers (Folder/Size/Contents/Modified), current-folder header row (click = go up), tree list with share-of-parent percentage bars, context menu (Open in Finder / Copy Path / Move to Trash) |
-| Charts | Rings chart (sunburst with continuation arcs) and treemap (alternating slice-and-dice), baobab's exact 6-color interpolation palette, hover highlight + tooltip, click to re-root, click center disc to move up, zoom 1–5 levels (pinch or ⌘=/⌘-) |
 | Extras | Drag & drop a folder onto the window, Scan Folder… (⌘O), Rescan (⌘R), Preferences with "Locations to Ignore", error toasts, banner when logical sizes are shown, keyboard shortcuts sheet, About window |
 
 ### Keyboard shortcuts
@@ -88,8 +96,9 @@ Sources/Baobab/
   UI/Shared    Toast, banner, About, shortcuts
   Support/     BulkStat (getattrlistbulk reader), AppKitShim, notifications,
                formatters
-Tests/BaobabTests/   scanner, bulk-stat parser, chart layout, store and
-                     guard tests (plus a skip-by-default benchmark)
+Tests/BaobabTests/   scanner, scan-session UX contract, bulk-stat parser,
+                     chart layout/render, stores and guard tests
+                     (plus skip-by-default benchmark + home validation)
 ```
 
 ## Benchmark
