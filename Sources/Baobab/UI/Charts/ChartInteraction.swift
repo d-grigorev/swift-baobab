@@ -141,16 +141,9 @@ struct ChartContainerView: View {
             }
             .animation(.easeOut(duration: 0.12), value: hover)
         }
-        // One-second chart tick while scanning: bumps chartEpoch, which is part
-        // of the layout cache key — geometry refreshes at ~1 Hz, not per drain.
-        .task(id: session.isScanning) {
-            guard session.isScanning else { return }
-            while !Task.isCancelled {
-                try? await Task.sleep(for: .seconds(1))
-                guard !Task.isCancelled else { break }
-                session.chartEpoch += 1
-            }
-        }
+        // No live-update ticker: the chart only exists after the scan
+        // finishes. chartEpoch still bumps at completion/trash/catch-up so the
+        // layout cache invalidates exactly when the data changes.
         .onChange(of: session.displayRoot) { hover = nil }
         .onChange(of: chartKind.wrappedValue) { hover = nil }
         .onChange(of: session.zoomDepth) { hover = nil }

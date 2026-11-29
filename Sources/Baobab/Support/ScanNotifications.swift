@@ -9,13 +9,19 @@ enum ScanNotifications {
     private static var didRequestAuthorization = false
 
     static func requestAuthorization() {
-        guard Bundle.main.bundleIdentifier != nil, !didRequestAuthorization else { return }
+        guard Bundle.main.bundleIdentifier != nil,
+              AppKitShim.isRealApp, // not XCTest
+              !didRequestAuthorization
+        else { return }
         didRequestAuthorization = true
         UNUserNotificationCenter.current().requestAuthorization(options: [.alert, .sound]) { _, _ in }
     }
 
     static func notifyCompleted(folderName: String) {
-        guard Bundle.main.bundleIdentifier != nil, !AppKitShim.isAppActive else { return }
+        guard Bundle.main.bundleIdentifier != nil,
+              AppKitShim.isRealApp, // not XCTest
+              !AppKitShim.isAppActive
+        else { return }
         requestAuthorization()
 
         let content = UNMutableNotificationContent()

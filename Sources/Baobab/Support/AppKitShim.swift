@@ -20,8 +20,10 @@ enum AppKitShim {
     static func attentionAfterLaunch() {
         if let bundleID = Bundle.main.bundleIdentifier, !bundleID.isEmpty {
             // Bundled: LS owns the policy and the launch; never self-activate.
-            guard !NSApp.isActive else { return }
-            NSApp.requestUserAttention(.criticalRequest)
+            // NSApp is nil in non-app processes (XCTest) — optional-chained.
+            if let app = NSApp, !app.isActive {
+                app.requestUserAttention(.criticalRequest)
+            }
             return
         }
 
@@ -51,7 +53,14 @@ enum AppKitShim {
     }
 
     static var isAppActive: Bool {
-        NSApp.isActive
+        // NSApp is an implicitly-unwrapped global that is nil outside a real
+        // application (e.g. XCTest) — never force-unwrap it.
+        NSApp?.isActive ?? false
+    }
+
+    /// True only inside a real application process (false under XCTest).
+    static var isRealApp: Bool {
+        NSApp != nil
     }
 
     /// Reproduces baobab's busy (wait) cursor while scanning.

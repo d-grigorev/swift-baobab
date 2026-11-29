@@ -148,7 +148,12 @@ final class ScanSession {
         if let showAllocated = result.showAllocatedSize {
             showAllocatedSize = showAllocated
         }
-        if let newRoot = result.root, root == nil {
+        // The tree/chart surface only when the scan finishes — while
+        // scanning, the spinner + counters are the progress UI. Events keep
+        // applying below (nothing observes the nodes mid-scan, so it's pure
+        // arithmetic) and the completion handler sets root/displayRoot, which
+        // makes the full tree appear instantly.
+        if phase != .scanning, let newRoot = result.root, root == nil {
             root = newRoot
             if displayRoot == nil {
                 displayRoot = newRoot
@@ -249,8 +254,8 @@ final class ScanSession {
 
     // MARK: - Chart zoom (baobab's max_depth, clamped to 1...5)
 
-    var canZoomIn: Bool { zoomDepth > 1 && hasRoot }
-    var canZoomOut: Bool { zoomDepth < 5 && hasRoot }
+    var canZoomIn: Bool { zoomDepth > 1 && isFinished }
+    var canZoomOut: Bool { zoomDepth < 5 && isFinished }
 
     func zoomIn() {
         guard canZoomIn else { return }

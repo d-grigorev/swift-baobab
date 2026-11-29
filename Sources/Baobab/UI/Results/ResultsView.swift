@@ -53,7 +53,7 @@ struct ResultsView: View {
         )
 
         VStack(spacing: 0) {
-            if session.hasRoot && !session.showAllocatedSize {
+            if session.isFinished && !session.showAllocatedSize {
                 BannerView()
                 Divider()
             }
@@ -74,8 +74,7 @@ struct ResultsView: View {
     @ViewBuilder
     private func chartArea(_ session: ScanSession) -> some View {
         ZStack {
-            // The chart streams in behind the overlay once the root exists.
-            if session.hasRoot {
+            if session.isFinished {
                 ChartContainerView(
                     session: session,
                     chartKind: Binding(
@@ -83,17 +82,16 @@ struct ResultsView: View {
                         set: { model.chartKind = $0 }
                     )
                 )
-            }
-
-            // Spinner + processed-entry counters for the whole scan; overlay
-            // never blocks the chart underneath.
-            if session.isScanning {
+                .transition(.opacity)
+            } else {
+                // Scanning: spinner + processed-entry counters only. The tree
+                // and chart are built off-screen and appear complete the
+                // moment the scan finishes (baobab's original behavior).
                 scanProgressOverlay(session)
-                    .allowsHitTesting(false)
                     .transition(.opacity)
             }
         }
-        .animation(.easeOut(duration: 0.2), value: session.isScanning)
+        .animation(.easeOut(duration: 0.2), value: session.isFinished)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .background(Color.canvasBackground)
         .safeAreaInset(edge: .bottom) {
@@ -102,7 +100,8 @@ struct ResultsView: View {
     }
 
     /// Centered scanning indicator: spinner above a material capsule with the
-    /// processed files/directories counts.
+    /// processed files/directories counts. This is the entire chart area while
+    /// a scan runs — the chart itself only appears on completion.
     private func scanProgressOverlay(_ session: ScanSession) -> some View {
         VStack(spacing: 12) {
             ProgressView()
@@ -136,7 +135,7 @@ struct ResultsView: View {
             .pickerStyle(.segmented)
             .frame(maxWidth: 320)
             .labelsHidden()
-            .disabled(!session.hasRoot)
+            .disabled(!session.isFinished)
             .help("Switch between the rings chart and the treemap")
             Spacer()
         }

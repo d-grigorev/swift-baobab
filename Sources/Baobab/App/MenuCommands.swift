@@ -49,13 +49,13 @@ struct MenuCommands: Commands {
                 model.session?.zoomIn()
             }
             .keyboardShortcut("=", modifiers: .command)
-            .disabled(!(model.session?.hasRoot ?? false))
+            .disabled(!(model.session?.isFinished ?? false))
 
             Button("Zoom Out") {
                 model.session?.zoomOut()
             }
             .keyboardShortcut("-", modifiers: .command)
-            .disabled(!(model.session?.hasRoot ?? false))
+            .disabled(!(model.session?.isFinished ?? false))
         }
 
         CommandGroup(after: .help) {
